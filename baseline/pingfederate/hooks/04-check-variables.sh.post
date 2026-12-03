@@ -1,0 +1,20 @@
+#!/usr/bin/env sh
+# 04-check-variables.sh.post: runs just before 05-expand-templates.sh.
+# IS_CONFIG_ENV=true (dev config instance): drop the bulk config from staging so it
+# is never expanded or copied to ${OUT_DIR}, and the stock 81 hook has nothing to import.
+log() { echo "[04-check-variables.sh.post] $*"; }
+
+if [ "${IS_CONFIG_ENV:-}" != "true" ]; then
+  log "IS_CONFIG_ENV='${IS_CONFIG_ENV:-<unset>}' (only the exact value 'true' skips): bulk config will be expanded and imported as normal."
+  exit 0
+fi
+
+dir="${STAGING_DIR:?STAGING_DIR is not set, cannot locate the staged bulk config}/instance/bulk-config"
+file="${BULK_CONFIG_FILE:-data.json}"
+
+if rm -f "${dir}/${file}.subst" "${dir}/${file}"; then
+  log "IS_CONFIG_ENV=true: ensured ${dir}/${file}[.subst] are absent. Bulk config will not be expanded or imported."
+else
+  log "ERROR: failed to remove ${dir}/${file}[.subst] (check permissions or read-only mounts). Aborting so the dev config is not overwritten." >&2
+  exit 1
+fi
